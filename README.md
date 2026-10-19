@@ -1,0 +1,95 @@
+## v0.2.1 Safari startup guard
+- Prevent unintended Stop activation during startup and require confirmation before an explicit stop.
+- Stabilize popup controls to avoid click-through during reflow.
+- No changes to matching, acceptance, or alerts.
+
+# ETB Route Watcher — prototype 0.1.9
+
+Browser extension for manually authenticated ETB sessions. Uses page DOM interactions only. No credential storage, authentication bypass, or direct/private API calls.
+
+## Install in Chrome / Edge (desktop)
+1. Extract the ZIP.
+2. Open `chrome://extensions` (or `edge://extensions`), enable Developer mode.
+3. Click **Load unpacked** and select the extracted `etb-watcher` directory.
+4. Open the extension's **Route settings**, set priority-ordered routes and save.
+5. Open ETB, log in manually, navigate to the search page, click the extension icon, and **Start monitoring**.
+6. Grant the requested permission for the current ETB website origin.
+
+## Safari on macOS
+Requires packaging and signing as a Safari Web Extension using Xcode. In Xcode use **File → New → Project → Safari Extension App**, or run Apple's `xcrun safari-web-extension-converter /path/to/etb-watcher` (requires Xcode command-line tools and a compatible Xcode version). Build, enable the extension in Safari settings, and grant website access. Safari support has **not** been verified. Safari may throttle background pages; polling is best-effort.
+
+## v0.1.5 changes
+- Expand each rendered collapsed Drop header before parsing, because Base and RON are only present in expanded action details. Never click Accept during scanning.
+- Log parsed trades and parse failures to the ETB tab DevTools console; include parsed count and sample Base/RON in popup status.
+- Recognize the mobile DRP abbreviation as Drop.
+- No automatic scrolling.
+
+## v0.1.4 changes
+- Parse actual ETB result markup: `.tradedetail-container[tradeid]` header paired with `.tradedetail-action-row[tradeid]` details, instead of assuming a `.trade-details` wrapper.
+- Read Base from the desktop sequence detail and RON from `.ron-equip-details`; trailing hyphen does not count as a stopover (`DFW-` = zero, `XXX-DFW-` = one).
+- Do not automatically scroll. Scan only the result rows already rendered in the DOM; route priority applies among those rows. If ETB virtualizes/unloads rows, unseen posts cannot be evaluated.
+- Expand using `svg[title="Expand"]` when collapsed; if already `Collapse`, use the expanded row. Find first Accept within the matching trade ID's action row.
+
+## v0.1.3 changes
+- More Filters → RON now waits for the visible `#ListRON` entry and finds the newly added RON dropdown without relying exclusively on a specific generated button ID.
+- RON selection explicitly unchecks `#ronAll`, clears unconfigured airports, selects each configured destination, and verifies the exact checked set before searching.
+- Historical behavior in v0.1.3: scans were capped at 8 scroll steps. v0.1.4 no longer scrolls.
+- Filters remain configured once per running session; subsequent cycles click only View Results.
+
+## v0.1.2 changes
+- Refresh interval range: **1–3600 seconds**. A new refresh begins only after the prior scan completes and the configured delay passes.
+- **Auto final accept** checkbox replaces the v0.1.1 test-Cancel mode. Off: notify only; no Accept clicks. On: open modal and click final Accept after warning validation; persistently stop.
+- The test-Cancel action is removed.
+
+## Behavior
+- Routes are evaluated in UI order. `maxStopovers` means the number of earlier RON airports before the final RON. `JFK` Base + `AUS-HND-` matches `JFK→HND` with maxStopovers 1, not 0.
+- One-time filter setup selects only Drop and configured final-RON airports. It does not configure Date; set Date to **Any** manually before starting. Future refreshes click **View Results** without touching filters.
+- The interval is a delay between completed scans, not a guaranteed refresh frequency. A 1-second interval may create heavy load and may violate employer policies or be throttled by the browser.
+- Each scan checks only currently rendered rows, with no automatic scrolling. Automatic acceptance cannot account for higher-priority matches in unloaded/virtualized rows.
+- Auto final accept OFF (default) notifies on a matching post but does not click either Accept. Auto final accept ON expands the row, clicks Accept, finds the “Are you sure?” modal and clicks its Accept button. The stopped flag is persisted before final click to avoid re-submission on navigation. Notification indicates **submitted**, not verified success.
+- After manual login on the same page, the running script attempts to resume. Full page navigation/reload kills the content script: click **Start monitoring** again. It never logs you in.
+
+## Important limitations / testing checklist
+- **Prototype, not production validated.** No access to the live ETB page; selectors, filters, and scroll behavior must be tested in a safe environment.
+- The code does not independently verify the Date filter is Any; set it yourself.
+- Browser tab must remain open. Some browsers throttle inactive tabs; The configured interval (as low as 1 second) is a target, not a guarantee.
+- Refreshes may reorder rows; the extension scans all loaded rows. A virtualized or unusual scrolling layout can hide rows from the DOM; those rows will not be evaluated, including for route priority.
+- User-edited filters after setup are not automatically restored until restart.
+- Auto mode is potentially irreversible. Only use if your employer explicitly permits automated interaction, after extensive dry-run testing. Never run on a live account until tested.
+- If ETB routes to a different page after final Accept, monitoring stays stopped until explicitly restarted.
+- Notifications require OS/browser notification permission.
+- Chrome MV3 service worker is used only for notifications and state. Content script runs on the ETB page.
+
+## Files
+`manifest.json`, `background.js`, `content.js`, `popup.*`, `options.*`, `style.css`, `icon128.png`.
+
+
+## v0.1.6 match diagnostics
+Open DevTools on the ETB tab and look for `[ETB Watcher] Route match diagnostics:`. For every configured route, the log shows each parsed post and the exact reasons it did not match. A match is logged separately. This does not alter the auto-final-accept setting; keep it off during testing.
+
+
+## v0.1.7: One-shot confirmation and repeating alerts
+
+- Auto final accept OFF: clicks the row Accept, waits for the expected warning modal, leaves the modal's final Accept untouched, stops monitoring and starts the alert.
+- Auto final accept ON: clicks the row Accept and then final modal Accept after warning verification, stops monitoring and starts the alert. Final submission is attempted, not independently verified.
+- The extension opens an alert tab and attempts a repeating audible tone. Browser autoplay policy can block it until the user clicks **Start / resume sound**.
+- Chrome desktop notifications repeat approximately every 30 seconds while unacknowledged. Click **Acknowledge & silence** in the alert tab, or **Silence alert** in the popup. Closing the alert tab alone does not acknowledge.
+- The ETB page may navigate after final Accept; no redirect is forced or guaranteed by the extension.
+- Chrome Manifest V3 implementation; Safari notification and audio behavior requires separate testing.
+
+
+### v0.1.8 fix
+- Fix `el.click is not a function` when expanding ETB Drop rows. SVG elements use a bubbling `MouseEvent` instead of `HTMLElement.click()`.
+
+### v0.1.9 changes
+- Detect ETB’s explicit empty-results message (`.error-display-container .error-message`) and begin the normal polling interval without waiting for result rows.
+- Remove routine DevTools console diagnostics and verbose logging.
+- Preserve route priority, acceptance, alerting and stop behavior.
+
+
+## Safari testing (v0.2.0)
+Safari may apply dark-mode colors to inputs; CSS now forces readable light form controls.
+Safari Start bypasses Chrome's optional host-permission prompt, uses Safari's website
+permissions, and reports injection errors in the popup. In Safari Settings →
+Extensions → ETB Route Watcher, grant access to the ETB website. Reload the ETB
+page after changing website access. If Start still fails, copy the exact popup status.

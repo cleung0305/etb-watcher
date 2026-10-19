@@ -1,0 +1,12 @@
+*{box-sizing:border-box}body{font:14px system-ui,-apple-system,sans-serif;color:#17283a;margin:0;padding:20px;background:#fafcff}body.popup{width:340px}body.options{max-width:950px;margin:auto;padding:35px}h1,h2{margin:0 0 14px}.muted{color:#607184;line-height:1.5}.status{background:#eaf0f7;border-radius:8px;padding:12px;margin:10px 0}.actions{display:flex;gap:10px;align-items:center;margin:15px 0}button{background:#07569d;color:white;border:0;border-radius:6px;padding:9px 13px;cursor:pointer}button:disabled{opacity:.5;cursor:default}button.secondary{background:#e4eaf0;color:#183a57}a{color:#07569d}section{margin:20px 0}.route{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px solid #d8e1eb;border-radius:8px;background:white}.route input{width:58px;text-transform:uppercase}.route select{width:55px}input,select{padding:7px;border:1px solid #bac8d5;border-radius:4px}.warning{color:#8c4a0b;max-width:740px;line-height:1.5}
+
+/* Safari may apply dark-mode form control colors to light extension pages. */
+:root { color-scheme: light; }
+input, select, textarea { background-color:#fff; color:#17283a; -webkit-text-fill-color:#17283a; color-scheme:light; }
+input::placeholder { color:#607184; }
+input[type="checkbox"] { accent-color:#07569d; }
+input:focus-visible, select:focus-visible { outline:2px solid #07569d; outline-offset:2px; }
+#feedback { color:#183a57; }
+
+/* Keep Safari popup controls stable while status text changes. */
+body.popup .actions{flex-wrap:wrap}body.popup #start,body.popup #stop{min-width:135px}body.popup .status{min-height:52px;overflow-wrap:anywhere}
