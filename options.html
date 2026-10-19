@@ -1,1 +1,36 @@
-<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="style.css"></head><body class="options"><h1>ETB Route Watcher</h1><p class="muted">Routes are evaluated from top to bottom (highest priority first). Origin means crew Base; destination means the final RON airport.</p><div id="routes"></div><button id="add" class="secondary">+ Add route</button><section><label>Refresh interval (seconds) <input id="interval" type="number" min="1" max="3600" value="15"></label></section><section><label><input id="auto" type="checkbox"> Auto final accept</label><p class="warning">Unchecked (default): click the row Accept, leave the final confirmation modal open for you, stop monitoring, and sound/repeat notifications until acknowledged. Checked: click the row Accept and the final modal Accept, stop monitoring, and sound/repeat notifications until acknowledged. Final acceptance may be irreversible.</p></section><div class="actions"><button id="save">Save settings</button><span id="feedback"></span></div><script src="options.js"></script></body></html>
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body class="options">
+    <h1>ETB Route Watcher</h1>
+    <p class="muted">
+      Routes are evaluated from top to bottom (highest priority first). Origin
+      means crew Base; destination means the final RON airport.
+    </p>
+    <div id="routes"></div>
+    <button id="add" class="secondary">+ Add route</button>
+    <section>
+      <label
+        >Refresh interval (seconds)
+        <input id="interval" type="number" step="0.1" min="0.1" max="3600" value="15"
+      /></label>
+    </section>
+    <section>
+      <label><input id="auto" type="checkbox" /> Auto final accept</label>
+      <p class="warning">
+        Unchecked (default): click the row Accept, leave the final confirmation
+        modal open for you, stop monitoring, and sound/repeat notifications
+        until acknowledged. Checked: click the row Accept and the final modal
+        Accept, stop monitoring, and sound/repeat notifications until
+        acknowledged. Final acceptance may be irreversible.
+      </p>
+    </section>
+    <div class="actions">
+      <button id="save">Save settings</button><span id="feedback"></span>
+    </div>
+    <script src="options.js"></script>
+  </body>
+</html>
