@@ -1,9 +1,4 @@
-## v0.2.1 Safari startup guard
-- Prevent unintended Stop activation during startup and require confirmation before an explicit stop.
-- Stabilize popup controls to avoid click-through during reflow.
-- No changes to matching, acceptance, or alerts.
-
-# ETB Route Watcher — prototype 0.1.9
+# ETB Route Watcher
 
 Browser extension for manually authenticated ETB sessions. Uses page DOM interactions only. No credential storage, authentication bypass, or direct/private API calls.
 
@@ -16,7 +11,25 @@ Browser extension for manually authenticated ETB sessions. Uses page DOM interac
 6. Grant the requested permission for the current ETB website origin.
 
 ## Safari on macOS
-Requires packaging and signing as a Safari Web Extension using Xcode. In Xcode use **File → New → Project → Safari Extension App**, or run Apple's `xcrun safari-web-extension-converter /path/to/etb-watcher` (requires Xcode command-line tools and a compatible Xcode version). Build, enable the extension in Safari settings, and grant website access. Safari support has **not** been verified. Safari may throttle background pages; polling is best-effort.
+For macOS 13 or later on Apple Silicon or Intel. No Xcode or Apple Developer account is needed to install a published build.
+
+**Security and compatibility** — This community build is ad-hoc signed. Apple has not verified its publisher or notarized it. Safari treats it as unsigned. Allowing unsigned extensions affects all extensions in Safari. Only proceed if you trust the source. Some managed Macs and Safari versions may block installation. If the controls below are unavailable, stop there.
+
+1. Open [GitHub Releases](https://github.com/cleung0305/etb-watcher/releases) and download **ETB-Watcher-Safari.dmg** from a release with that asset. The source ZIP is for development.
+2. Open the disk image, drag **ETB Watcher** to **Applications**, eject the image and open the app from Applications. Keep it there.
+3. If macOS blocks the unverified developer, review **System Settings → Privacy & Security**. Use **Open Anyway** for ETB Watcher only if you trust this download. Do not disable Gatekeeper.
+4. In **Safari → Settings → Advanced**, enable **Show features for web developers** (older versions call it **Show Develop menu in menu bar**).
+5. Select **Allow Unsigned Extensions** under **Safari → Settings → Developer** or in the **Develop** menu. Expect to repeat this after quitting Safari.
+6. Click **Open Safari Extension Settings** in ETB Watcher or open **Safari → Settings → Extensions**. Enable **ETB Route Watcher** and grant website access only to ETB.
+7. Open the extension from the toolbar, review **Route settings**, and save. Sign in to ETB manually. Keep Auto final accept off while testing. Even with it off, a match clicks the first Accept and leaves final confirmation to you.
+
+Safari uses in-page alerts. Keep ETB open. Audio may need a user interaction and background polling can be throttled. Native Safari behavior still needs verification on a Mac.
+
+### Building and releasing for macOS
+
+- The **Safari for macOS** GitHub Actions workflow builds on pull requests to main, pushes to main and manual runs. Download the test artifact from the run. Verify on a Mac that installation, extension discovery, settings persistence and site access work before release.
+- To publish, update the version in `manifest.json`, commit it and push a new `v` tag matching that version. The tag workflow creates a GitHub Release with the DMG and SHA-256 checksum. Only the release job gets write permission. No Apple credentials are required.
+- Local build on a Mac with Xcode, Python 3 and XcodeGen (`brew install xcodegen`): run `bash safari/build.sh` from the repository root. The script generates a temporary Xcode project from `safari/project.yml` and writes the disk image and checksum to `dist/`. The Safari manifest uses a nonpersistent background page and omits Chrome notifications. Edit the shared web files at the repository root.
 
 ## v0.1.5 changes
 - Expand each rendered collapsed Drop header before parsing, because Base and RON are only present in expanded action details. Never click Accept during scanning.
