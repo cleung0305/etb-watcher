@@ -8,9 +8,12 @@
     <h1>ETB Route Watcher</h1>
     <p class="muted">
       Routes are evaluated from top to bottom (highest priority first). Origin
-      means crew Base; destination means the final RON airport.
+      means crew Base. Only the last RON counts as the destination.
+      Max earlier RONs is inclusive. A limit of 2 covers EZE, MIA-EZE and
+      MIA-DFW-EZE, but not EZE-MIA. Set Date to Any on ETB.
     </p>
     <div id="routes"></div>
+    <p id="overlap" class="warning" role="status"></p>
     <button id="add" class="secondary">+ Add route</button>
     <section>
       <label

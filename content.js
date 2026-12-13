@@ -3,7 +3,7 @@
   window.__etbWatcherRunning = true;
   let active = true,
     busy = false,
-    filtersReady = false,
+    configuredDestinations = null,
     logoutNotified = false,
     lastMatch = "",
     stopRequested = false;
@@ -143,7 +143,7 @@
       summary +
       (mode === "submitted"
         ? " — Final Accept clicked; verify the outcome on ETB."
-        : " — Confirmation modal is open. Final Accept has NOT been clicked.");
+        : " — Final Accept has NOT been clicked. Check ETB.");
     audioStatus("Attempting automatic playback…");
     startAudio();
   }
@@ -222,6 +222,7 @@
   const selectedDestinations = (routes) => [
     ...new Set(routes.map((r) => norm(r.destination))),
   ];
+  const destinationKey = (routes) => selectedDestinations(routes).sort().join(",");
   const looksLoggedOut = () => {
     const text = (document.body?.innerText || "").slice(0, 5000).toLowerCase();
     return (
@@ -313,11 +314,11 @@
     if (trigger.getAttribute("aria-expanded") === "true") click(trigger);
   }
   async function configure(routes) {
-    status("Configuring filters once");
+    status("Configuring filters");
     await setPostTypes();
     // Date = Any is expected to be the default. Abort rather than silently change an unknown date UI.
     await setRON(routes);
-    filtersReady = true;
+    configuredDestinations = destinationKey(routes);
     status("Filters configured; monitoring");
   }
   // ETB's collapsed header and expanded action row are siblings, not .trade-details children.
@@ -512,34 +513,48 @@
       !warning.includes("FINAL")
     )
       throw Error("Unexpected confirmation modal; final Accept not clicked");
-    // Both modes are one-shot: stop before any final submission or page navigation.
-    stopRequested = true;
-    active = false;
-    const summary = `${route.origin} → ${route.destination}; RON ${post.ron}; trade ${post.tradeId}`;
-    const mode = autoAccept ? "submitted" : "manual";
+    // The modal can render before its confirmation button is enabled.
+    const readyButton = () =>
+      [...modal.querySelectorAll("button")].find(
+        (el) => norm(el.textContent) === "ACCEPT" && visible(el) && !el.disabled,
+      );
+    let finalAccept;
+    if (autoAccept) {
+      const deadline = Date.now() + 4000;
+      while (active && modal.isConnected && Date.now() < deadline) {
+        finalAccept = readyButton();
+        if (finalAccept) break;
+        await delay(100);
+      }
+    }
+    if (!active || stopRequested) return;
+    const latest = await getSettings();
+    if (!active || !latest.enabled) return;
+    const stillAllowed = autoAccept && latest.autoAccept &&
+      latest.routes?.some((r) => match(again, r));
+    // Persist the one-shot stop before a click that may navigate away.
     await chrome.storage.local.set({
       enabled: false,
-      stoppedAfterAccept: !!autoAccept,
-      status: autoAccept
-        ? `Final Accept submission attempted: ${summary} — verify on ETB`
-        : `Awaiting manual confirmation: ${summary} — modal left open`,
+      status: "Stopped at confirmation; verify on ETB",
     });
-    if (!autoAccept) {
-      // Leave the confirmation modal untouched for the user to decide.
-      showInPageAlert(mode, summary);
-      await message("ALERT_START", { mode, summary });
-      return;
-    }
-    const finalAccept = [...modal.querySelectorAll("button")].find(
-      (el) => norm(el.textContent) === "ACCEPT" && visible(el) && !el.disabled,
-    );
-    if (!finalAccept)
-      throw Error("Final Accept missing; no submission attempted");
-    // Activate alert before navigation destroys the content script. "Submitted" is
-    // intentionally not "confirmed": the server's result has not been verified.
+    if (!active || stopRequested) return;
+    active = false;
+    stopRequested = true;
+    const summary = `${route.origin} → ${route.destination}; RON ${post.ron}; trade ${post.tradeId}`;
+    const submit = !!(stillAllowed && finalAccept && finalAccept === readyButton() &&
+      norm(modal.textContent) === warning);
+    if (submit) click(finalAccept);
+    const mode = submit ? "submitted" : "manual";
+    // Dispatch before yielding to a potential page navigation.
+    const alertStarted = message("ALERT_START", { mode, summary });
     showInPageAlert(mode, summary);
-    await message("ALERT_START", { mode, summary });
-    click(finalAccept);
+    await chrome.storage.local.set({
+      stoppedAfterAccept: submit,
+      status: submit
+        ? `Final Accept submission attempted: ${summary} — verify on ETB`
+        : `${autoAccept ? "Auto Accept unavailable or settings changed" : "Manual confirmation"}: final Accept not clicked. Check ETB. ${summary}`,
+    });
+    await alertStarted;
   }
   async function refresh() {
     const button = await waitFor(
@@ -563,7 +578,7 @@
         break;
       }
       if (looksLoggedOut()) {
-        filtersReady = false;
+        configuredDestinations = null;
         if (!logoutNotified) {
           notify("ETB session ended", "Sign in manually to resume monitoring.");
           logoutNotified = true;
@@ -584,7 +599,10 @@
       }
       busy = true;
       try {
-        if (!filtersReady) await configure(s.routes || []);
+        if (configuredDestinations !== destinationKey(s.routes || [])) {
+          configuredDestinations = null;
+          await configure(s.routes || []);
+        }
         await refresh();
         const { posts, failures, renderedCount, empty } = await scanAll();
         if (empty) {
@@ -609,7 +627,7 @@
               .map((p) => `${p.tradeId} ${p.base}/${p.ron}`)
               .join("; ");
             status(
-              `No match: parsed ${posts.length}/${renderedCount} rows${failures.length ? `, ${failures.length} errors` : ""}${sample ? `; seen ${sample}` : ""}.`,
+              `No match: parsed ${posts.length}/${renderedCount} rows${failures.length ? `, ${failures.length} errors (first: ${failures[0]})` : ""}${sample ? `; seen ${sample}` : ""}.`,
             );
           }
         }

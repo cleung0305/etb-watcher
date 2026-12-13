@@ -43,10 +43,11 @@ Requires packaging and signing as a Safari Web Extension using Xcode. In Xcode u
 
 ## Behavior
 - Routes are evaluated in UI order. `maxStopovers` means the number of earlier RON airports before the final RON. `JFK` Base + `AUS-HND-` matches `JFK→HND` with maxStopovers 1, not 0.
-- One-time filter setup selects only Drop and configured final-RON airports. It does not configure Date; set Date to **Any** manually before starting. Future refreshes click **View Results** without touching filters.
+- The watcher selects Drop and the configured RON airports at startup and when the saved destination set changes. Set Date to **Any** manually before starting.
+- For JFK → EZE, a maximum of 2 includes `EZE-`, `MIA-EZE-` and `MIA-DFW-EZE-`. It excludes `EZE-MIA-`. A separate entry with a maximum of 1 is useful only if placed first to prioritize shorter itineraries. A higher-priority HND match wins when both routes appear in the same scan.
 - The interval is a delay between completed scans, not a guaranteed refresh frequency. A 1-second interval may create heavy load and may violate employer policies or be throttled by the browser.
 - Each scan checks only currently rendered rows, with no automatic scrolling. Automatic acceptance cannot account for higher-priority matches in unloaded/virtualized rows.
-- Auto final accept OFF (default) notifies on a matching post but does not click either Accept. Auto final accept ON expands the row, clicks Accept, finds the “Are you sure?” modal and clicks its Accept button. The stopped flag is persisted before final click to avoid re-submission on navigation. Notification indicates **submitted**, not verified success.
+- Both modes click the row Accept. Auto final accept OFF (default) leaves final confirmation to you. With it ON, the watcher checks the warning and waits up to four seconds for an enabled final Accept. If unavailable, it stops and alerts you to check ETB manually. A submission attempt does not verify success.
 - After manual login on the same page, the running script attempts to resume. Full page navigation/reload kills the content script: click **Start monitoring** again. It never logs you in.
 
 ## Important limitations / testing checklist
@@ -54,7 +55,7 @@ Requires packaging and signing as a Safari Web Extension using Xcode. In Xcode u
 - The code does not independently verify the Date filter is Any; set it yourself.
 - Browser tab must remain open. Some browsers throttle inactive tabs; The configured interval (as low as 1 second) is a target, not a guarantee.
 - Refreshes may reorder rows; the extension scans all loaded rows. A virtualized or unusual scrolling layout can hide rows from the DOM; those rows will not be evaluated, including for route priority.
-- User-edited filters after setup are not automatically restored until restart.
+- Avoid editing ETB filters while monitoring. Restart to restore the configured selections.
 - Auto mode is potentially irreversible. Only use if your employer explicitly permits automated interaction, after extensive dry-run testing. Never run on a live account until tested.
 - If ETB routes to a different page after final Accept, monitoring stays stopped until explicitly restarted.
 - Notifications require OS/browser notification permission.

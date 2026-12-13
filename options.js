@@ -1,6 +1,20 @@
 const $ = (id) => document.getElementById(id);
 let routes = [];
+function explainOverlap() {
+  const seen = new Set();
+  const repeated = new Set();
+  for (const { origin, destination } of routes) {
+    if (origin.length !== 3 || destination.length !== 3) continue;
+    const key = origin + " → " + destination;
+    if (seen.has(key)) repeated.add(key);
+    seen.add(key);
+  }
+  $("overlap").textContent = repeated.size
+    ? `Overlapping routes: ${[...repeated].join(", ")}. One entry with the highest limit covers all smaller limits. Keep separate entries only to prioritize fewer earlier RONs first.`
+    : "";
+}
 function draw() {
+  explainOverlap();
   $("routes").replaceChildren();
   routes.forEach((r, i) => {
     const row = document.createElement("div");
@@ -13,6 +27,8 @@ function draw() {
           .toUpperCase()
           .replace(/[^A-Z]/g, "")
           .slice(0, 3);
+        e.target.value = routes[i][field];
+        explainOverlap();
       };
     row.querySelector(".stops").onchange = (e) =>
       (routes[i].maxStopovers = Number(e.target.value));
@@ -35,6 +51,13 @@ function draw() {
     $("routes").append(row);
   });
 }
+function markDirty() {
+  $("feedback").textContent = "Unsaved changes. Click Save settings to apply.";
+}
+document.addEventListener("input", markDirty);
+document.addEventListener("click", (event) => {
+  if (event.target.matches("#add, .up, .down, .remove")) markDirty();
+});
 $("add").onclick = () => {
   routes.push({ origin: "JFK", destination: "HND", maxStopovers: 0 });
   draw();
@@ -63,7 +86,6 @@ $("save").onclick = async () => {
     routes,
     intervalSeconds,
     autoAccept: $("auto").checked,
-    filtersConfigured: false,
   });
   $("feedback").textContent =
     "Saved. Restart monitoring to apply new settings.";
