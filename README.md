@@ -57,6 +57,7 @@ Safari uses in-page alerts. Keep ETB open. Audio may need a user interaction and
 ## Behavior
 - Routes are evaluated in UI order. `maxStopovers` means the number of earlier RON airports before the final RON. `JFK` Base + `AUS-HND-` matches `JFK→HND` with maxStopovers 1, not 0.
 - The watcher selects Drop and the configured RON airports at startup and when the saved destination set changes. Set Date to **Any** manually before starting.
+- Both `-` and `/` separate RON airports. A trailing marker adds no stop. `EZE/` matches like `EZE-`, and `MIA/DFW-EZE/` has two earlier RONs. Layover duration does not affect matching.
 - For JFK → EZE, a maximum of 2 includes `EZE-`, `MIA-EZE-` and `MIA-DFW-EZE-`. It excludes `EZE-MIA-`. A separate entry with a maximum of 1 is useful only if placed first to prioritize shorter itineraries. A higher-priority HND match wins when both routes appear in the same scan.
 - The interval is a delay between completed scans, not a guaranteed refresh frequency. A 1-second interval may create heavy load and may violate employer policies or be throttled by the browser.
 - Each scan checks only currently rendered rows, with no automatic scrolling. Automatic acceptance cannot account for higher-priority matches in unloaded/virtualized rows.

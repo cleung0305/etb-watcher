@@ -49,6 +49,11 @@ confirmTrade.onclick=()=>clicks++;
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path="/usr/bin/chromium")
     for ron_text, enable, expected in [
+        ("EZE/", True, "submitted"),
+        ("HND/", True, "submitted"),
+        ("MIA/DFW-EZE/", True, "submitted"),
+        ("EZE/MIA-", True, None),
+        ("ORD/MIA/DFW/EZE/", True, None),
         ("EZE-", True, "submitted"),
         ("MIA-EZE-", True, "submitted"),
         ("MIA-DFW-EZE-", True, "submitted"),
@@ -66,7 +71,8 @@ with sync_playwright() as pw:
         page.add_script_tag(path="content.js")
         page.wait_for_function("searches >= 2 && ronEZE.checked && ronHND.checked")
         if expected:
-            page.wait_for_function("alertMode !== null")
+            page.wait_for_function("alertMode !== null || settings.status.includes('parsed 1/1')")
+            assert page.evaluate("alertMode !== null"), page.evaluate("settings.status")
             assert page.evaluate("alertMode") == expected
             assert page.evaluate("!settings.enabled")
             if not enable:

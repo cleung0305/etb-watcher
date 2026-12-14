@@ -354,7 +354,8 @@
       ronContainer?.querySelector("b")?.textContent ||
         mobileRon?.querySelector(".seq-header-details-font")?.textContent,
     );
-    const airports = ron.split("-").map(norm).filter(Boolean);
+    // ETB marks layovers with "-" or "/". Only airport codes count as stops.
+    const airports = ron.split(/[/-]/).map(norm).filter(Boolean);
     return {
       header,
       item,
